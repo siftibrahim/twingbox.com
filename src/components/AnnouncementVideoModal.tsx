@@ -29,7 +29,12 @@ export const AnnouncementVideoModal: React.FC<AnnouncementVideoModalProps> = ({
 
   const activeAnnouncement = useMemo(() => {
     if (superAdminSet.size === 0) return null;
-    if (currentPath.startsWith('/admin')) return null;
+    if (
+      currentPath.startsWith('/admin') ||
+      currentPath.startsWith('/watch/') ||
+      currentPath.startsWith('/shorts') ||
+      currentPath.startsWith('/live')
+    ) return null;
 
     const candidates = videos
       .filter((v) => {

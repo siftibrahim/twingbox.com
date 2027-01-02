@@ -88,6 +88,7 @@ export const LivePage: React.FC<LivePageProps> = ({ streamId, onNavigate }) => {
   const {
     user,
     myChannel,
+    settings,
     isAdmin,
     phoneVerified,
     liveStreams,
@@ -164,8 +165,9 @@ export const LivePage: React.FC<LivePageProps> = ({ streamId, onNavigate }) => {
   const broadcastActiveRef = useRef(false);
   const reconnectTimerRef = useRef<number | null>(null);
 
+  const liveSystemEnabled = settings.liveEnabled !== false;
   const canGoLive = Boolean(
-    user && (isAdmin || isChannelVerified(user.uid) || Boolean(myChannel?.verified))
+    user && (isAdmin || (liveSystemEnabled && (isChannelVerified(user.uid) || Boolean(myChannel?.verified))))
   );
   const screenShareSupported =
     typeof navigator !== 'undefined' &&
@@ -365,6 +367,15 @@ export const LivePage: React.FC<LivePageProps> = ({ streamId, onNavigate }) => {
   const startBroadcast = useCallback(
     async (kind: 'camera' | 'screen', overrideFacing?: 'user' | 'environment') => {
       if (mediaBusy) return;
+      if (!liveSystemEnabled && !isAdmin) {
+        notify(
+          isBn
+            ? 'লাইভ স্ট্রিমিং সাময়িকভাবে অ্যাডমিন কর্তৃক বন্ধ রাখা হয়েছে।'
+            : 'Live streaming is currently disabled by the administrator.',
+          'info'
+        );
+        return;
+      }
       if (!canGoLive) {
         notify(
           isBn
@@ -509,7 +520,7 @@ export const LivePage: React.FC<LivePageProps> = ({ streamId, onNavigate }) => {
         setMediaBusy(false);
       }
     },
-    [canGoLive, facingMode, isBn, mediaBusy, notify, replaceTracksForAllPeers, sendWs, stopLocalMedia, streamId]
+    [canGoLive, facingMode, isAdmin, isBn, liveSystemEnabled, mediaBusy, notify, replaceTracksForAllPeers, sendWs, stopLocalMedia, streamId]
   );
 
   // Toggle mic mute
@@ -986,6 +997,15 @@ export const LivePage: React.FC<LivePageProps> = ({ streamId, onNavigate }) => {
     e.preventDefault();
     if (!user) {
       openAuthModal();
+      return;
+    }
+    if (!liveSystemEnabled && !isAdmin) {
+      notify(
+        isBn
+          ? 'লাইভ স্ট্রিমিং সাময়িকভাবে অ্যাডমিন কর্তৃক বন্ধ রাখা হয়েছে।'
+          : 'Live streaming is currently disabled by the administrator.',
+        'info'
+      );
       return;
     }
     if (!canGoLive) {
@@ -1759,16 +1779,40 @@ export const LivePage: React.FC<LivePageProps> = ({ streamId, onNavigate }) => {
         </div>
         <button
           type="button"
+          disabled={!liveSystemEnabled && !isAdmin}
           onClick={() => {
+            if (!liveSystemEnabled && !isAdmin) {
+              notify(
+                isBn
+                  ? 'লাইভ স্ট্রিমিং সাময়িকভাবে বন্ধ রাখা হয়েছে।'
+                  : 'Live streaming is currently disabled.',
+                'info'
+              );
+              return;
+            }
             if (!user) { openAuthModal(); return; }
             setCreating((v) => !v);
           }}
-          className="h-10 px-5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer shadow-sm"
+          className="h-10 px-5 rounded-full bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer shadow-sm"
         >
           <Radio className="w-4 h-4" />
-          {tr('goLive')}
+          {!liveSystemEnabled && !isAdmin
+            ? isBn ? 'লাইভ বন্ধ আছে' : 'Live Disabled'
+            : tr('goLive')}
         </button>
       </div>
+
+      {!liveSystemEnabled && (
+        <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-sm text-amber-800 dark:text-amber-200 flex items-center gap-2.5">
+          <Radio className="w-4 h-4 shrink-0" />
+          <span>
+            {isBn
+              ? 'সুপার অ্যাডমিন প্যানেল থেকে লাইভ স্ট্রিমিং সাময়িকভাবে বন্ধ রাখা হয়েছে।'
+              : 'Live streaming is currently turned off from the Super Admin panel.'}
+            {isAdmin && (isBn ? ' (অ্যাডমিন হিসেবে আপনি এখনো টেস্ট করতে পারবেন।)' : ' (As admin, you can still test.)')}
+          </span>
+        </div>
+      )}
 
       {/* Filter Pills */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">

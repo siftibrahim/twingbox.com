@@ -1127,6 +1127,21 @@ export const AdminPage: React.FC<{ onNavigate: (to: string) => void }> = ({ onNa
             <AdminLiveView
               {...commonProps}
               streams={liveStreams}
+              liveEnabled={settings.liveEnabled !== false}
+              onToggleLiveEnabled={(next) => {
+                void updateSettings({ liveEnabled: next });
+                if (adminToken || isFirebaseAdmin) {
+                  void adminApi<{ state?: ServerPlatformState }>('/api/admin/platform-state', {
+                    method: 'PATCH',
+                    body: { controls: { liveEnabled: next } },
+                    token: adminToken || undefined,
+                  })
+                    .then((res) => {
+                      if (res?.state) setPlatformState(res.state);
+                    })
+                    .catch(() => {});
+                }
+              }}
               onRefresh={() => void loadFirestoreData()}
             />
           ) : section === 'comments' ? (

@@ -131,6 +131,45 @@ service cloud.firestore {
         );
     }
 
+    function isValidEditedVideoFields(next, affected) {
+      return (!('title' in affected) || (next.title is string && next.title.size() >= 1 && next.title.size() <= 140))
+        && (!('description' in affected) || (next.description is string && next.description.size() <= 3000))
+        && (!('category' in affected) || (next.category in ['entertainment', 'music', 'education', 'tutorials', 'gaming', 'vlog', 'technology', 'sports', 'news', 'movies']))
+        && (!('tags' in affected) || (next.tags is list && next.tags.size() <= 10 && (next.tags.size() == 0 || (next.tags[0] is string && next.tags[0].size() <= 30))))
+        && (!('thumbnailFileId' in affected) || (next.thumbnailFileId is string && next.thumbnailFileId.size() <= 64))
+        && (!('thumbnailUrl' in affected) || isValidMediaUrl(next.thumbnailUrl, 500))
+        && (!('subtitleFileId' in affected) || (next.subtitleFileId is string && next.subtitleFileId.size() <= 64))
+        && (!('subtitleUrl' in affected) || isValidMediaUrl(next.subtitleUrl, 500))
+        && (!('isShort' in affected) || next.isShort is bool)
+        && (!('scheduledAt' in affected) || (next.scheduledAt is string && next.scheduledAt.size() <= 40))
+        && (!('visibility' in affected) || next.visibility in ['public', 'unlisted', 'private'])
+        && (!('allowDownload' in affected) || next.allowDownload is bool)
+        && (!('channelName' in affected) || (next.channelName is string && next.channelName.size() >= 1 && next.channelName.size() <= 80))
+        && (!('channelHandle' in affected) || (next.channelHandle is string && next.channelHandle.size() <= 40))
+        && (!('channelAvatar' in affected) || isValidMediaUrl(next.channelAvatar, 500))
+        && (!('filterPreset' in affected) || (next.filterPreset is string && next.filterPreset.size() <= 32))
+        && (!('location' in affected) || (next.location is string && next.location.size() <= 100))
+        && (!('madeForKids' in affected) || next.madeForKids is bool)
+        && (!('overlayText' in affected) || (next.overlayText is string && next.overlayText.size() <= 100))
+        && (!('pinnedCommentId' in affected) || (next.pinnedCommentId is string && next.pinnedCommentId.size() <= 128));
+    }
+
+    function isVideoMetadataUpdate(prev, next) {
+      let affected = next.diff(prev).affectedKeys();
+      return isVerified()
+        && affected.hasOnly([
+          'title', 'description', 'category', 'tags',
+          'thumbnailFileId', 'thumbnailUrl',
+          'subtitleFileId', 'subtitleUrl',
+          'isShort', 'scheduledAt', 'visibility', 'allowDownload',
+          'channelName', 'channelHandle', 'channelAvatar',
+          'filterPreset', 'location', 'madeForKids', 'overlayText',
+          'pinnedCommentId', 'updatedAt'
+        ])
+        && (isOwner(prev.ownerUid) || isAdmin())
+        && isValidEditedVideoFields(next, affected);
+    }
+
     function isCommentLikeUpdate(videoId, commentId, prev, next) {
       let affected = next.diff(prev).affectedKeys();
       let likePath = /databases/$(database)/documents/videos/$(videoId)/comments/$(commentId)/likes/$(request.auth.uid);
@@ -864,6 +903,7 @@ service cloud.firestore {
           isPublicViewUpdate(existing(), incoming()) ||
           isVideoReactionUpdate(videoId, existing(), incoming()) ||
           isVideoCommentCountUpdate(existing(), incoming()) ||
+          isVideoMetadataUpdate(existing(), incoming()) ||
           (
             isValidVideo(incoming(), videoId)
             && incoming().videoId == existing().videoId

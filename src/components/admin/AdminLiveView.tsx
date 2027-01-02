@@ -35,6 +35,8 @@ interface LiveRoomStat {
 
 interface Props extends AdminCommonProps {
   streams: LiveStream[];
+  liveEnabled?: boolean;
+  onToggleLiveEnabled?: (next: boolean) => void;
   onRefresh: () => void;
 }
 
@@ -48,6 +50,8 @@ export const AdminLiveView: React.FC<Props> = ({
   can,
   notify,
   streams,
+  liveEnabled = true,
+  onToggleLiveEnabled,
   onRefresh,
   onAuditLogged,
 }) => {
@@ -271,6 +275,36 @@ export const AdminLiveView: React.FC<Props> = ({
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            {onToggleLiveEnabled && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={liveEnabled}
+                onClick={() => onToggleLiveEnabled(!liveEnabled)}
+                className={`inline-flex items-center gap-2 h-8 px-3 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                  liveEnabled
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300'
+                    : 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-300'
+                }`}
+              >
+                <span
+                  className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
+                    liveEnabled ? 'bg-emerald-600' : 'bg-neutral-400 dark:bg-neutral-600'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
+                      liveEnabled ? 'translate-x-3.5' : 'translate-x-0.5'
+                    }`}
+                  />
+                </span>
+                <span>
+                  {lang === 'bn'
+                    ? `লাইভ স্ট্রিম: ${liveEnabled ? 'চালু' : 'বন্ধ'}`
+                    : `Live Streams: ${liveEnabled ? 'ON' : 'OFF'}`}
+                </span>
+              </button>
+            )}
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#141414] text-neutral-600 dark:text-neutral-300">
               <Radio className={`w-3.5 h-3.5 ${liveWsTotals.activeRooms > 0 ? 'text-rose-500 animate-pulse' : 'text-neutral-400'}`} />
               {liveWsTotals.activeRooms} active · {formatInt(liveWsTotals.totalViewers)} live WS

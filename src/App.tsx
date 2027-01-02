@@ -95,7 +95,11 @@ function TwingBoxRouter() {
   const navigate = useCallback(
     (to: string) => {
       const url = new URL(to, window.location.origin);
-      if (url.pathname.startsWith('/watch/')) {
+      if (
+        url.pathname.startsWith('/watch/') ||
+        url.pathname.startsWith('/shorts') ||
+        url.pathname.startsWith('/live')
+      ) {
         closeMiniPlayer();
       }
       maybeAutoDockMiniPlayer(prevPathRef.current, url.pathname);
